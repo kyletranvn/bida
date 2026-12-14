@@ -143,6 +143,7 @@
     display: grid;
     place-items: center;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    container-type: inline-size;
     width: var(--tile-size);
     flex: none;
     aspect-ratio: 1;
@@ -155,9 +156,14 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: -.05em;
   }
-  .score-value { max-width: 100%; max-height: 100%; overflow: auto; overflow-wrap: anywhere; text-align: center; }
-  .score[data-digits="4"] { font-size: clamp(.95rem, calc(var(--tile-size) * .28), 2.6rem); }
-  .score[data-digits="6"] { font-size: clamp(.75rem, calc(var(--tile-size) * .19), 2.2rem); }
+  .score-value {
+    max-width: 100%;
+    max-height: 100%;
+    overflow: auto;
+    white-space: nowrap;
+    font-size: clamp(.75rem, calc(96cqi / var(--score-length, 1) * 1.33), 1em);
+    line-height: 1;
+  }
   .player-name { min-width: 0; font-weight: 750; overflow-wrap: anywhere; }
   .racks { background: var(--surface); }
   .racks form { display: grid; gap: 7px; margin-top: 12px; }
@@ -214,8 +220,6 @@
       align-content: start;
     }
     .score { font-size: clamp(1.1rem, min(52cqi, 13svh), 5rem); }
-    .score[data-digits="4"] { font-size: clamp(.85rem, min(29cqi, 8svh), 3rem); }
-    .score[data-digits="6"] { font-size: clamp(.7rem, min(20cqi, 6svh), 2rem); }
     .player-name { font-size: clamp(.875rem, 2vw, 1.16rem); }
   }
   @media (orientation: landscape) and (max-height: 500px) {
@@ -249,16 +253,12 @@
       font-size: clamp(2.5rem, calc(var(--tile-size) * .73), 6.5rem);
       line-height: 1;
     }
-    .board .score[data-digits="4"] { font-size: clamp(1.8rem, min(11vw, calc(var(--tile-size) * .7)), 4.6rem); }
-    .board .score[data-digits="6"] { font-size: clamp(1.2rem, min(7vw, calc(var(--tile-size) * .57)), 3.5rem); }
   }
   @media (orientation: landscape) and (min-width: 520px) and (max-height: 600px) {
     .panels { grid-template-columns: minmax(0, 1fr) clamp(215px, 35vw, 290px); }
     .board-zoom { display: inline-flex; align-items: center; min-height: 38px; padding-inline: 9px; font-size: .875rem; }
     .board .player-card { --tile-size: min(100%, 56svh); }
     .board .score { font-size: clamp(1.4rem, min(70cqi, 35svh), 8rem); line-height: 1; }
-    .board .score[data-digits="4"] { font-size: clamp(.95rem, min(37cqi, 22svh), 5rem); }
-    .board .score[data-digits="6"] { font-size: clamp(.75rem, min(23cqi, 17svh), 3.5rem); }
     .panels.board-expanded { grid-template-columns: minmax(0, 1fr); }
     .panels.board-expanded .racks { display: none !important; }
   }
@@ -609,7 +609,7 @@
       const formatted = displayScore(total);
       tile.firstElementChild.textContent = formatted;
       tile.title = formatted;
-      tile.dataset.digits = formatted.length > 4 ? '6' : formatted.length >= 4 ? '4' : '';
+      tile.style.setProperty('--score-length', formatted.length);
     });
 
     const count = match.racks.length;
