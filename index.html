@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10221c">
+<title>Bida đền — Bảng điểm</title>
+<style>
+  :root {
+    color-scheme: dark;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #f7f7e9;
+    background: #10221c;
+    --surface: #172d25;
+    --line: #365047;
+    --muted: #afc2b6;
+    --mint: #c5f484;
+    --error: #ffada5;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; }
+  button, input { font: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+  button:disabled { cursor: default; opacity: .5; }
+  button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--mint);
+    outline-offset: 3px;
+  }
+  .shell {
+    max-width: 1600px;
+    min-height: 100svh;
+    margin: auto;
+    padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+             max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .ball {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 25%, #4b6460, #151f1e 58%, #080e0c);
+    border: 1px solid #59716a;
+  }
+  .ball span {
+    display: grid;
+    place-items: center;
+    width: 23px;
+    height: 23px;
+    color: #16221b;
+    background: #f4f4dc;
+    border-radius: 50%;
+    font-weight: 850;
+    line-height: 1;
+  }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(1.22rem, 3.5vw, 1.65rem); letter-spacing: -.035em; }
+  h2 { font-size: clamp(1.18rem, 3vw, 1.45rem); letter-spacing: -.025em; }
+  .button {
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 8px 14px;
+    background: #213a30;
+    color: inherit;
+    font-weight: 720;
+  }
+  .button:hover:not(:disabled) { filter: brightness(1.12); }
+  .primary { background: var(--mint); color: #182715; border-color: transparent; }
+  .muted { color: var(--muted); }
+  .error { color: var(--error); font-size: .875rem; font-weight: 650; }
+  .notice { font-size: .875rem; }
+  .setup {
+    width: min(100%, 490px);
+    margin: auto;
+    padding: clamp(16px, 4vw, 30px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 14px 40px #07181060;
+  }
+  .setup > p { margin: 6px 0 16px; }
+  .name-fields { display: grid; gap: 8px; }
+  .name-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--ink);
+    flex: none;
+  }
+  input {
+    min-height: 44px;
+    min-width: 0;
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: inherit;
+    background: #10231c;
+    font-size: 1rem;
+  }
+  input::placeholder { color: #a2b6a9; }
+  .remove { width: 44px; padding: 0; font-size: 1.3rem; }
+  .setup-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .setup .error:not([hidden]) { margin-top: 10px; }
+
+  .match { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+  .views { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 4px; border: 1px solid var(--line); border-radius: 13px; }
+  .views button { border-color: transparent; background: transparent; color: var(--muted); }
+  .views button[aria-pressed="true"] { background: #304d3e; color: #fff; }
+  .panels { flex: 1; display: grid; min-height: 0; }
+  .panel { border: 1px solid var(--line); border-radius: 17px; min-width: 0; padding: clamp(12px, 2vw, 22px); }
+  .panel-heading { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .panel-heading .muted { font-size: .875rem; white-space: nowrap; }
+  .board {
+    display: flex;
+    flex-direction: column;
+    background: radial-gradient(ellipse at top left, #2b5140, #172e25 78%);
+  }
+  .scorecards { flex: 1; list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 7px; }
+  .player-card {
+    --tile-size: clamp(44px, calc((100svh - 286px) / var(--players)), 100px);
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    background: #101f1994;
+    border: 1px solid #ffffff19;
+    border-radius: 13px;
+    padding: 4px 10px 4px 4px;
+  }
+  .score {
+    display: grid;
+    place-items: center;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    width: var(--tile-size);
+    flex: none;
+    aspect-ratio: 1;
+    border: 1px solid var(--ink);
+    border-radius: 9px;
+    background: var(--tile);
+    color: var(--ink);
+    font-weight: 850;
+    font-size: clamp(1.45rem, calc(var(--tile-size) * .49), 3.5rem);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.05em;
+  }
+  .score-value { max-width: 100%; max-height: 100%; overflow: auto; overflow-wrap: anywhere; text-align: center; }
+  .score[data-digits="4"] { font-size: clamp(.95rem, calc(var(--tile-size) * .28), 2.6rem); }
+  .score[data-digits="6"] { font-size: clamp(.75rem, calc(var(--tile-size) * .19), 2.2rem); }
+  .player-name { min-width: 0; font-weight: 750; overflow-wrap: anywhere; }
+  .racks { background: var(--surface); }
+  .racks form { display: grid; gap: 7px; margin-top: 12px; }
+  .entry-list { display: grid; gap: 5px; }
+  .entry { display: grid; grid-template-columns: auto minmax(0, 1fr) clamp(140px, 59%, 218px); align-items: center; gap: 8px; }
+  .score-controls { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 4px; }
+  .score-entry {
+    padding-inline: 4px;
+    text-align: center;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-step { padding: 0; font-size: 1.25rem; }
+  .score-entry[aria-invalid="true"] { border-color: var(--error); }
+  .entry-actions { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .sum { font-size: .875rem; color: var(--muted); overflow-wrap: anywhere; }
+  .sum[data-state="balanced"] { color: var(--mint); }
+  .sum[data-state="unbalanced"] { color: var(--error); }
+  .history { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+  .history h2 { font-size: 1rem; margin-bottom: 7px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+  th, td { font-size: .875rem; padding: 7px 2px; text-align: center; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  th { color: var(--muted); }
+  th:first-child, tbody th { width: 48px; text-align: left; }
+  thead th:not(:first-child) { color: var(--ink); }
+  td[data-sign="plus"] { color: var(--mint); }
+  td[data-sign="minus"] { color: var(--error); }
+  dialog { width: min(90%, 380px); margin: auto; padding: 18px; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+  dialog::backdrop { background: #06110cba; }
+  dialog p { margin: 8px 0 15px; }
+  dialog .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  @media (orientation: landscape) and (min-width: 520px) {
+    .shell { height: 100dvh; }
+    .views { display: none; }
+    .panels { grid-template-columns: minmax(0, 1.33fr) minmax(0, 1fr); gap: 10px; }
+    .panel[hidden] { display: block !important; }
+    .board[hidden] { display: flex !important; }
+    .setup, .racks { overflow: auto; overscroll-behavior: contain; }
+    .board { overflow: auto; }
+    .scorecards { grid-template-columns: repeat(var(--players), minmax(0, 1fr)); align-content: center; }
+    .player-card {
+      --tile-size: min(100%, 28svh, 190px);
+      container-type: inline-size;
+      display: grid;
+      gap: 8px;
+      justify-items: center;
+      text-align: center;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      align-content: start;
+    }
+    .score { font-size: clamp(1.1rem, min(52cqi, 13svh), 5rem); }
+    .score[data-digits="4"] { font-size: clamp(.85rem, min(29cqi, 8svh), 3rem); }
+    .score[data-digits="6"] { font-size: clamp(.7rem, min(20cqi, 6svh), 2rem); }
+    .player-name { font-size: clamp(.875rem, 2vw, 1.16rem); }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    .shell { gap: 6px; padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+    .panel { padding: 9px; }
+    .racks form { margin-top: 5px; gap: 4px; }
+    .entry-list { gap: 2px; }
+    .score-entry, .score-step { min-height: 36px; padding-block: 3px; }
+    .history { margin-top: 8px; padding-top: 7px; }
+  }
+  @media (max-width: 360px) {
+    .setup-actions { grid-template-columns: 1fr; }
+    .entry-actions .button { padding-inline: 9px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand"><div class="ball" aria-hidden="true"><span>8</span></div><h1>Bida đền</h1></div>
+    <button class="button" type="button" id="new-match" hidden>Trận mới</button>
+  </header>
+  <p class="muted notice" id="storage-notice" role="status" hidden>Trình duyệt hiện chỉ giữ điểm đến khi đóng trang.</p>
+
+  <main class="setup" id="setup">
+    <h2>Người chơi</h2>
+    <p class="muted">Nhập tên từ 2 đến 5 người.</p>
+    <form id="setup-form" novalidate>
+      <div class="name-fields" id="name-fields"></div>
+      <p class="error" id="setup-error" role="alert" hidden></p>
+      <div class="setup-actions">
+        <button class="button" id="add-player" type="button">Thêm người</button>
+        <button class="button primary" type="submit">Bắt đầu tính điểm</button>
+      </div>
+    </form>
+  </main>
+
+  <main class="match" id="match" hidden>
+    <nav class="views" aria-label="Màn hình tính điểm">
+      <button class="button" type="button" id="show-board" aria-controls="board" aria-pressed="true">Tổng điểm</button>
+      <button class="button" type="button" id="show-racks" aria-controls="racks" aria-pressed="false">Điểm từng rack</button>
+    </nav>
+    <div class="panels">
+      <section class="panel board" id="board" aria-labelledby="board-heading">
+        <div class="panel-heading">
+          <h2 id="board-heading">Tổng điểm</h2>
+          <span class="muted" id="rack-count"></span>
+        </div>
+        <ul class="scorecards" id="scorecards"></ul>
+      </section>
+
+      <section class="panel racks" id="racks" aria-labelledby="rack-heading" hidden>
+        <div class="panel-heading">
+          <h2 id="rack-heading">Rack 1</h2>
+        </div>
+        <form id="rack-form" novalidate>
+          <div class="entry-list" id="entry-list"></div>
+          <p class="error" id="rack-error" role="alert" hidden></p>
+          <div class="entry-actions">
+            <p class="sum" id="rack-sum" aria-live="polite"></p>
+            <button class="button primary" type="submit">Rack tiếp theo</button>
+          </div>
+        </form>
+        <section class="history" aria-labelledby="history-heading">
+          <h2 id="history-heading">Lịch sử thi đấu</h2>
+          <p class="muted notice" id="empty-history">Chưa có rack nào được lưu.</p>
+          <div class="table-wrap" id="history-wrap" tabindex="0" aria-label="Bảng điểm từng rack" hidden>
+            <table aria-labelledby="history-heading"><thead id="history-head"></thead><tbody id="history-body"></tbody></table>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+  <p class="sr-only" id="announcement" role="status" aria-live="polite"></p>
+</div>
+<dialog id="reset-dialog" aria-labelledby="reset-title">
+  <h2 id="reset-title">Bắt đầu trận mới?</h2>
+  <p class="muted">Điểm và lịch sử của trận hiện tại sẽ bị xóa.</p>
+  <form method="dialog" class="actions">
+    <button class="button" value="cancel" autofocus>Giữ trận hiện tại</button>
+    <button class="button primary" value="reset">Bắt đầu trận mới</button>
+  </form>
+</dialog>
+
+<script>
+  'use strict';
+
+  const MIN_PLAYERS = 2;
+  const MAX_PLAYERS = 5;
+  const STORAGE_KEY = 'bida-den.match.v1';
+  const COLORS = [
+    ['#c5f484', '#28422d'],
+    ['#8be8ee', '#1d4144'],
+    ['#ffd481', '#4b3927'],
+    ['#ffa9ad', '#4b2c36'],
+    ['#ccbaff', '#392f50']
+  ];
+
+  const byId = (id) => document.getElementById(id);
+  const nameFields = byId('name-fields');
+  const entryList = byId('entry-list');
+  const historyBody = byId('history-body');
+  const announcement = byId('announcement');
+  const addPlayerButton = byId('add-player');
+  const isWide = window.matchMedia('(orientation: landscape) and (min-width: 520px)');
+  let match = loadMatch();
+
+  function colorize(element, index) {
+    const [ink, tile] = COLORS[index];
+    element.style.setProperty('--ink', ink);
+    element.style.setProperty('--tile', tile);
+  }
+
+  function displayScore(score) {
+    if (score === '0') return score;
+    const formatted = score.replace('.', ',');
+    return score.startsWith('-') ? '−' + formatted.slice(1) : '+' + formatted;
+  }
+
+  function normalizeScore(raw) {
+    const input = String(raw).trim().replace(',', '.').replace('−', '-');
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(input)) return null;
+    const [whole, fraction = ''] = input.replace(/^[+-]/, '').split('.');
+    const magnitude = (whole.replace(/^0+/, '') || '0') + (fraction ? '.' + fraction : '');
+    const cleaned = magnitude.includes('.') ? magnitude.replace(/0+$/, '').replace(/\.$/, '') : magnitude;
+    return input.startsWith('-') && cleaned !== '0' ? '-' + cleaned : cleaned;
+  }
+
+  // Add decimal scores as scaled integers so a balanced rack sums to exactly zero.
+  function sum(scores) {
+    let total = 0n;
+    let precision = 0;
+    for (const score of scores) {
+      const [whole, fraction = ''] = score.split('.');
+      const scale = Math.max(precision, fraction.length);
+      total *= 10n ** BigInt(scale - precision);
+      total += BigInt(whole + fraction) * 10n ** BigInt(scale - fraction.length);
+      precision = scale;
+    }
+    const digits = (total < 0n ? -total : total).toString().padStart(precision + 1, '0');
+    const magnitude = precision ? digits.slice(0, -precision) + '.' + digits.slice(-precision) : digits;
+    return normalizeScore((total < 0n ? '-' : '') + magnitude);
+  }
+
+  function loadMatch() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (!data || !Array.isArray(data.players) || !Array.isArray(data.racks)) return null;
+      const count = data.players.length;
+      if (count < MIN_PLAYERS || count > MAX_PLAYERS) return null;
+      if (!data.players.every((name) => typeof name === 'string' && name.trim() && name.length <= 32)) return null;
+      const racks = [];
+      for (const rack of data.racks) {
+        if (!Array.isArray(rack) || rack.length !== count) return null;
+        const scores = rack.map(normalizeScore);
+        if (scores.includes(null) || sum(scores) !== '0') return null;
+        racks.push(scores);
+      }
+      return { players: data.players, racks };
+    } catch {
+      return null;
+    }
+  }
+
+  function saveMatch() {
+    try {
+      if (match) localStorage.setItem(STORAGE_KEY, JSON.stringify(match));
+      else localStorage.removeItem(STORAGE_KEY);
+      byId('storage-notice').hidden = true;
+    } catch {
+      byId('storage-notice').hidden = false;
+    }
+  }
+
+  function setMessage(id, message) {
+    const element = byId(id);
+    element.textContent = message;
+    element.hidden = !message;
+  }
+
+  function renderNameFields(names, focusIndex) {
+    nameFields.replaceChildren();
+    names.forEach((name, index) => {
+      const row = document.createElement('div');
+      row.className = 'name-row';
+      colorize(row, index);
+
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.setAttribute('aria-hidden', 'true');
+
+      const input = document.createElement('input');
+      const label = 'Người chơi ' + (index + 1);
+      input.type = 'text';
+      input.maxLength = 32;
+      input.value = name;
+      input.placeholder = label;
+      input.setAttribute('aria-label', label);
+      input.autocomplete = 'off';
+      input.required = true;
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'button remove';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', 'Bỏ ' + label.toLowerCase());
+      remove.hidden = names.length <= MIN_PLAYERS;
+      remove.addEventListener('click', () => {
+        const remaining = readNames();
+        remaining.splice(index, 1);
+        renderNameFields(remaining, Math.min(index, remaining.length - 1));
+      });
+
+      row.append(dot, input, remove);
+      nameFields.append(row);
+    });
+    addPlayerButton.disabled = names.length >= MAX_PLAYERS;
+    setMessage('setup-error', '');
+    if (focusIndex !== undefined) nameFields.querySelectorAll('input')[focusIndex].focus();
+  }
+
+  function readNames() {
+    return Array.from(nameFields.querySelectorAll('input'), (input) => input.value);
+  }
+
+  function showView(view) {
+    const boardActive = view === 'board';
+    byId('board').hidden = !boardActive;
+    byId('racks').hidden = boardActive;
+    byId('show-board').setAttribute('aria-pressed', String(boardActive));
+    byId('show-racks').setAttribute('aria-pressed', String(!boardActive));
+  }
+
+  function renderMatch() {
+    byId('setup').hidden = Boolean(match);
+    byId('match').hidden = !match;
+    byId('new-match').hidden = !match;
+    if (!match) {
+      renderNameFields(['', '']);
+      return;
+    }
+
+    showView('board');
+    const cards = byId('scorecards');
+    cards.style.setProperty('--players', match.players.length);
+    cards.replaceChildren();
+    entryList.replaceChildren();
+    const headers = document.createElement('tr');
+    const first = document.createElement('th');
+    first.scope = 'col';
+    first.textContent = 'Rack';
+    headers.append(first);
+
+    match.players.forEach((name, index) => {
+      const card = document.createElement('li');
+      card.className = 'player-card';
+      colorize(card, index);
+      const score = document.createElement('span');
+      score.className = 'score';
+      const scoreValue = document.createElement('span');
+      scoreValue.className = 'score-value';
+      score.append(scoreValue);
+      const label = document.createElement('span');
+      label.className = 'player-name';
+      label.textContent = name;
+      card.append(score, label);
+      cards.append(card);
+
+      const entry = document.createElement('div');
+      entry.className = 'entry';
+      colorize(entry, index);
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.setAttribute('aria-hidden', 'true');
+      const entryName = document.createElement('label');
+      entryName.className = 'player-name';
+      entryName.textContent = name;
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'score-entry';
+      input.id = 'rack-score-' + index;
+      input.defaultValue = '0';
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      input.required = true;
+      input.setAttribute('aria-label', 'Điểm của ' + name + ', người chơi ' + (index + 1));
+      input.setAttribute('aria-describedby', 'rack-sum');
+      entryName.htmlFor = input.id;
+
+      const controls = document.createElement('div');
+      controls.className = 'score-controls';
+      controls.append(
+        scoreStepButton(input, name, '−', '-1', 'Giảm'),
+        input,
+        scoreStepButton(input, name, '+', '1', 'Tăng')
+      );
+      entry.append(dot, entryName, controls);
+      entryList.append(entry);
+
+      const heading = document.createElement('th');
+      heading.scope = 'col';
+      heading.textContent = name;
+      colorize(heading, index);
+      headers.append(heading);
+    });
+
+    byId('history-head').replaceChildren(headers);
+    historyBody.replaceChildren();
+    match.racks.forEach(appendRack);
+    refreshTotals();
+    clearEntry();
+  }
+
+  function scoreStepButton(input, name, symbol, step, action) {
+    const button = document.createElement('button');
+    button.className = 'button score-step';
+    button.type = 'button';
+    button.textContent = symbol;
+    button.setAttribute('aria-label', action + ' 1 điểm cho ' + name);
+    button.addEventListener('click', () => {
+      const current = normalizeScore(input.value.trim() || '0');
+      if (current === null) {
+        showInvalidScore(input);
+        return;
+      }
+      input.value = sum([current, step]);
+      updateEntry(input);
+    });
+    return button;
+  }
+
+  function appendRack(scores, index) {
+    const row = document.createElement('tr');
+    const heading = document.createElement('th');
+    heading.scope = 'row';
+    heading.textContent = index + 1;
+    row.append(heading);
+    scores.forEach((score) => {
+      const cell = row.insertCell();
+      cell.textContent = displayScore(score);
+      if (score !== '0') cell.dataset.sign = score.startsWith('-') ? 'minus' : 'plus';
+    });
+    historyBody.append(row);
+  }
+
+  function refreshTotals() {
+    byId('scorecards').querySelectorAll('.score').forEach((tile, index) => {
+      const total = sum(match.racks.map((rack) => rack[index]));
+      const formatted = displayScore(total);
+      tile.firstElementChild.textContent = formatted;
+      tile.title = formatted;
+      tile.dataset.digits = formatted.length > 4 ? '6' : formatted.length >= 4 ? '4' : '';
+    });
+
+    const count = match.racks.length;
+    byId('rack-count').textContent = count + ' rack đã lưu';
+    byId('rack-heading').textContent = 'Rack ' + (count + 1);
+    byId('history-wrap').hidden = count === 0;
+    byId('empty-history').hidden = count > 0;
+  }
+
+  function entryScores() {
+    return Array.from(entryList.querySelectorAll('input'), (input) => normalizeScore(input.value));
+  }
+
+  function refreshEntrySum() {
+    const scores = entryScores();
+    const status = byId('rack-sum');
+    if (scores.includes(null)) {
+      status.textContent = 'Kiểm tra các ô điểm';
+      status.dataset.state = '';
+      return;
+    }
+    const total = sum(scores);
+    status.textContent = 'Tổng rack ' + displayScore(total);
+    status.dataset.state = total === '0' ? 'balanced' : 'unbalanced';
+  }
+
+  function clearEntry() {
+    byId('rack-form').reset();
+    entryList.querySelectorAll('input').forEach((input) => input.removeAttribute('aria-invalid'));
+    setMessage('rack-error', '');
+    refreshEntrySum();
+  }
+
+  addPlayerButton.addEventListener('click', () => {
+    const names = readNames();
+    if (names.length < MAX_PLAYERS) renderNameFields([...names, ''], names.length);
+  });
+
+  byId('setup-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const players = readNames().map((name) => name.trim());
+    const missing = players.indexOf('');
+    if (missing >= 0) {
+      setMessage('setup-error', 'Nhập tên cho tất cả người chơi.');
+      nameFields.querySelectorAll('input')[missing].focus();
+      return;
+    }
+    match = { players, racks: [] };
+    saveMatch();
+    renderMatch();
+    if (!isWide.matches) byId('show-board').focus();
+  });
+
+  byId('show-board').addEventListener('click', () => showView('board'));
+  byId('show-racks').addEventListener('click', () => showView('racks'));
+
+  function updateEntry(input) {
+    input.removeAttribute('aria-invalid');
+    setMessage('rack-error', '');
+    refreshEntrySum();
+  }
+
+  function showInvalidScore(input) {
+    setMessage('rack-error', 'Nhập điểm hợp lệ bằng số cho từng người.');
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+  }
+
+  entryList.addEventListener('input', (event) => updateEntry(event.target));
+
+  byId('rack-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const scores = entryScores();
+    const invalid = scores.indexOf(null);
+    if (invalid >= 0) {
+      showInvalidScore(entryList.querySelectorAll('input')[invalid]);
+      return;
+    }
+    const total = sum(scores);
+    if (total !== '0') {
+      setMessage('rack-error', 'Tổng đang là ' + displayScore(total) + '. Hãy chỉnh về 0 để lưu rack.');
+      return;
+    }
+
+    const index = match.racks.length;
+    match.racks.push(scores);
+    saveMatch();
+    appendRack(scores, index);
+    refreshTotals();
+    clearEntry();
+    announcement.textContent = 'Đã lưu rack ' + (index + 1) + '. Đang nhập rack ' + (index + 2) + '.';
+  });
+
+  const resetDialog = byId('reset-dialog');
+  byId('new-match').addEventListener('click', () => resetDialog.showModal());
+  resetDialog.addEventListener('close', () => {
+    if (resetDialog.returnValue !== 'reset') return;
+    resetDialog.returnValue = '';
+    match = null;
+    saveMatch();
+    renderMatch();
+    nameFields.querySelector('input').focus();
+  });
+
+  renderMatch();
+</script>
+</body>
+</html>
